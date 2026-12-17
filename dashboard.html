@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waste Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <h1>♻️ Waste Dashboard</h1>
+    <nav><a href="/">Scan</a><a class="active" href="/dashboard">Dashboard</a></nav>
+  </header>
+
+  <main>
+    <section class="tiles">
+      <div class="tile"><b id="tTotal">0</b><span>Items scanned</span></div>
+      <div class="tile"><b id="tRec">0</b><span>Recyclable</span></div>
+      <div class="tile"><b id="tCom">0</b><span>Compostable</span></div>
+      <div class="tile"><b id="tRate">0%</b><span>Diverted from landfill</span></div>
+    </section>
+
+    <section class="card">
+      <h3>By category</h3>
+      <div id="bars"></div>
+    </section>
+
+    <section class="card">
+      <h3>Recent scans</h3>
+      <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Item</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h3>Open on your phone</h3>
+      <p class="muted">Scan this QR code with your phone camera to open the scanner.</p>
+      <div id="qr"></div>
+      <p class="muted" id="qrUrl"></p>
+    </section>
+  </main>
+
+  <script>window.CATEGORIES = {{ categories | tojson }};</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+    async function refresh() {
+      const [s, scans] = await Promise.all([
+        fetch("/api/stats").then((r) => r.json()),
+        fetch("/api/scans?limit=15").then((r) => r.json()),
+      ]);
+      $("tTotal").textContent = s.total;
+      $("tRec").textContent = s.recyclable;
+      $("tCom").textContent = s.compostable;
+      $("tRate").textContent = s.diversion_rate + "%";
+
+      const max = Math.max(1, ...Object.values(s.by_category));
+      $("bars").innerHTML = Object.entries(window.CATEGORIES).map(([k, c]) => {
+        const n = s.by_category[k] || 0;
+        return `<div class="bar"><span>${esc(c.name)}</span>
+          <div class="track"><i class="fill ${k}" style="width:${(n / max) * 100}%"></i></div><em>${n}</em></div>`;
+      }).join("");
+
+      $("recent").innerHTML = scans.length ? scans.map((x) => {
+        const c = window.CATEGORIES[x.category];
+        return `<tr><td>${esc(x.ts)}</td><td>${esc(c ? c.name : x.category)}</td><td>${esc(x.label || "")}${x.corrected ? " ✎" : ""}</td></tr>`;
+      }).join("") : `<tr><td colspan="3" class="muted">No scans yet</td></tr>`;
+    }
+
+    const url = location.origin + "/";
+    new QRCode($("qr"), { text: url, width: 160, height: 160 });
+    $("qrUrl").textContent = url;
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>

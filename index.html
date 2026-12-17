@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Smart Waste Scanner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <h1>♻️ Waste Scanner</h1>
+    <nav><a class="active" href="/">Scan</a><a href="/dashboard">Dashboard</a></nav>
+  </header>
+
+  <main>
+    <section class="camera">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="status" class="status">Tap “Start camera” to begin</div>
+    </section>
+
+    <section class="controls">
+      <button id="startBtn" class="primary">Start camera</button>
+      <button id="scanBtn" disabled>Scan item</button>
+      <label class="toggle"><input type="checkbox" id="autoScan" disabled> Auto-scan</label>
+      <label class="file">📁 Use photo<input type="file" id="photoInput" accept="image/*" capture="environment" hidden></label>
+    </section>
+
+    <section id="result" class="result hidden" aria-live="polite">
+      <div class="badge" id="resBadge"></div>
+      <h2 id="resName"></h2>
+      <p id="resLabel" class="muted"></p>
+      <p id="resBin"></p>
+      <p id="resTip" class="tip"></p>
+      <div class="row">
+        <button id="logBtn" class="primary">Log this item</button>
+      </div>
+      <details>
+        <summary>Wrong? Choose the correct type</summary>
+        <div class="chips" id="fixChips">
+          {% for key, c in categories.items() %}
+          <button data-cat="{{ key }}">{{ c.name }}</button>
+          {% endfor %}
+        </div>
+      </details>
+    </section>
+
+    <section class="manual">
+      <h3>No camera? Type the item</h3>
+      <form id="lookupForm">
+        <input id="lookupInput" placeholder="e.g. banana peel, soda can, newspaper" autocomplete="off">
+        <button>Check</button>
+      </form>
+    </section>
+  </main>
+
+  <canvas id="work" hidden></canvas>
+  <img id="photoPreview" alt="" hidden>
+
+  <script>window.CATEGORIES = {{ categories | tojson }};</script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+  <script src="{{ url_for('static', filename='scanner.js') }}"></script>
+</body>
+</html>
